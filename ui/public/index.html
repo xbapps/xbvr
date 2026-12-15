@@ -6,6 +6,12 @@
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
     <link rel="icon" href="<%= BASE_URL %>favicon.ico">
     <title>XBVR</title>
+    <script>
+      // Dark theme as cached by App.vue, applied early to avoid a white flash
+      try {
+        if (localStorage.getItem('xbvr-dark-theme') === '1') document.documentElement.classList.add('theme-dark')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>

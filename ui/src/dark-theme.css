@@ -1,0 +1,417 @@
+/*
+ * Dark theme (Options > Interface > Web). Every rule starts with html.theme-dark.
+ * Bulma/Buefy overrides use :where() to add no specificity: they tie with Buefy's rule and win
+ * because main.js imports this file after buefy.css. XBVR's own components use html.theme-dark.
+ */
+html.theme-dark {
+  color-scheme: dark;
+  background-color: var(--dark-bg);
+
+  --dark-bg: #14161a;
+  --dark-primary: #7957d5;     /* Buefy's primary */
+
+  --dark-surface: #1b1e24;     /* cards, inputs, modals, menus */
+  --dark-surface-bis: #21252c; /* hovered rows */
+  --dark-surface-ter: #282d35; /* tags, modal header and footer, hovered items */
+  --dark-raised: #343a44;      /* light buttons and tags */
+  --dark-raised-hover: #3d4450;
+  --dark-border-light: #2f343d;
+  --dark-border: #3f4550;
+  --dark-border-hover: #626977;
+  --dark-text: #d3d7df;
+  --dark-text-light: #a0a7b4;
+  --dark-text-strong: #f0f2f5;
+  --dark-link: #b09bf5;
+  --dark-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0.5em 1em -0.125em rgba(0, 0, 0, 0.5);
+}
+
+/* Text */
+:where(html.theme-dark) body,
+:where(html.theme-dark) .subtitle,
+:where(html.theme-dark) .card,
+:where(html.theme-dark) .box,
+:where(html.theme-dark) .message-body,
+:where(html.theme-dark) .menu-list a,
+:where(html.theme-dark) .dropdown-item,
+:where(html.theme-dark) .dropdown .dropdown-menu .has-link a,
+:where(html.theme-dark) .tabs a,
+:where(html.theme-dark) pre { color: var(--dark-text); }
+:where(html.theme-dark) strong,
+:where(html.theme-dark) table th,
+:where(html.theme-dark) .title,
+:where(html.theme-dark) .subtitle strong,
+:where(html.theme-dark) .label,
+:where(html.theme-dark) .card-header-title,
+:where(html.theme-dark) .modal-card-title,
+:where(html.theme-dark) .content h1,
+:where(html.theme-dark) .content h2,
+:where(html.theme-dark) .content h3,
+:where(html.theme-dark) .content h4,
+:where(html.theme-dark) .content h5,
+:where(html.theme-dark) .content h6,
+:where(html.theme-dark) .content table th,
+:where(html.theme-dark) .content table thead td,
+:where(html.theme-dark) .content table thead th,
+:where(html.theme-dark) .content table tfoot td,
+:where(html.theme-dark) .content table tfoot th,
+:where(html.theme-dark) .radio:hover,
+:where(html.theme-dark) .checkbox:hover { color: var(--dark-text-strong); }
+:where(html.theme-dark) .menu-label,
+:where(html.theme-dark) .pagination-ellipsis,
+:where(html.theme-dark) [disabled].radio,
+:where(html.theme-dark) [disabled].checkbox { color: var(--dark-text-light); }
+:where(html.theme-dark) a { color: var(--dark-link); }
+:where(html.theme-dark) a:hover { color: var(--dark-text-strong); }
+:where(html.theme-dark) .has-text-link { color: var(--dark-link) !important; }
+:where(html.theme-dark) hr { background-color: var(--dark-border-light); }
+:where(html.theme-dark) .content table td,
+:where(html.theme-dark) .content table th { border-color: var(--dark-border); }
+
+/* Boxes, cards, messages, modals */
+:where(html.theme-dark) .box,
+:where(html.theme-dark) .card {
+  background-color: var(--dark-surface);
+  box-shadow: var(--dark-shadow);
+}
+:where(html.theme-dark) .card-header { box-shadow: 0 0.125em 0.25em rgba(0, 0, 0, 0.4); }
+:where(html.theme-dark) .media + .media,
+:where(html.theme-dark) .media .media { border-top-color: rgba(255, 255, 255, 0.1); }
+:where(html.theme-dark) .message { background-color: var(--dark-surface-ter); }
+:where(html.theme-dark) .message-body { border-color: var(--dark-border); }
+:where(html.theme-dark) .modal-card-head,
+:where(html.theme-dark) .modal-card-foot { background-color: var(--dark-surface-ter); }
+:where(html.theme-dark) .modal-card-head { border-bottom-color: var(--dark-border); }
+:where(html.theme-dark) .modal-card-foot { border-top-color: var(--dark-border); }
+:where(html.theme-dark) .modal-card-body { background-color: var(--dark-surface); }
+:where(html.theme-dark) .loading-overlay .loading-background { background: rgba(0, 0, 0, 0.5); }
+
+/* Buttons */
+:where(html.theme-dark) .button,
+:where(html.theme-dark) .button[disabled],
+:where(html.theme-dark) fieldset[disabled] .button {
+  background-color: var(--dark-surface);
+  border-color: var(--dark-border);
+}
+:where(html.theme-dark) .button,
+:where(html.theme-dark) .button:hover,
+:where(html.theme-dark) .button.is-hovered,
+:where(html.theme-dark) .button:focus,
+:where(html.theme-dark) .button.is-focused,
+:where(html.theme-dark) .button:active,
+:where(html.theme-dark) .button.is-active { color: var(--dark-text-strong); }
+:where(html.theme-dark) .button:active,
+:where(html.theme-dark) .button.is-active { border-color: var(--dark-text-light); }
+:where(html.theme-dark) .button.is-light,
+:where(html.theme-dark) .button.is-light[disabled] {
+  background-color: var(--dark-raised);
+  border-color: transparent;
+}
+:where(html.theme-dark) .button.is-light,
+:where(html.theme-dark) .button.is-light:focus,
+:where(html.theme-dark) .button.is-light.is-focused { color: var(--dark-text-strong); }
+:where(html.theme-dark) .button.is-light:hover,
+:where(html.theme-dark) .button.is-light.is-hovered,
+:where(html.theme-dark) .button.is-light:active,
+:where(html.theme-dark) .button.is-light.is-active {
+  background-color: var(--dark-raised-hover);
+  color: var(--dark-text-strong);
+}
+
+/* Outlined buttons, until hovered. The dark variant would be invisible. Same order as Buefy's,
+   so a button with two colour classes gets the same one as in the light theme. */
+:where(html.theme-dark) .button.is-dark.is-outlined { border-color: #b4bac6; color: #b4bac6; }
+:where(html.theme-dark) .button.is-primary.is-outlined { border-color: var(--dark-link); color: var(--dark-link); }
+:where(html.theme-dark) .button.is-info.is-outlined { border-color: #7db8ff; color: #7db8ff; }
+:where(html.theme-dark) .button.is-danger.is-outlined { border-color: #ff8fa5; color: #ff8fa5; }
+
+/* Muted "is-light" versions of the brand colours, on buttons and tags */
+:where(html.theme-dark) .button.is-primary.is-light,
+:where(html.theme-dark) .button.is-link.is-light,
+:where(html.theme-dark) .tag:not(body).is-primary.is-light,
+:where(html.theme-dark) .tag:not(body).is-link.is-light { background-color: #30284d; color: #cbbcfb; }
+:where(html.theme-dark) .button.is-info.is-light,
+:where(html.theme-dark) .tag:not(body).is-info.is-light { background-color: #17304e; color: #9ccbff; }
+:where(html.theme-dark) .button.is-success.is-light,
+:where(html.theme-dark) .tag:not(body).is-success.is-light { background-color: #173a2b; color: #86e0b6; }
+:where(html.theme-dark) .button.is-warning.is-light,
+:where(html.theme-dark) .tag:not(body).is-warning.is-light { background-color: #40361a; color: #ffdf8a; }
+:where(html.theme-dark) .button.is-danger.is-light,
+:where(html.theme-dark) .tag:not(body).is-danger.is-light { background-color: #4a2029; color: #ffacbb; }
+:where(html.theme-dark) .button.is-primary.is-light:hover,
+:where(html.theme-dark) .button.is-primary.is-light.is-hovered,
+:where(html.theme-dark) .button.is-primary.is-light:active,
+:where(html.theme-dark) .button.is-primary.is-light.is-active,
+:where(html.theme-dark) .button.is-link.is-light:hover,
+:where(html.theme-dark) .button.is-link.is-light.is-hovered,
+:where(html.theme-dark) .button.is-link.is-light:active,
+:where(html.theme-dark) .button.is-link.is-light.is-active { background-color: #3a3060; color: #cbbcfb; }
+:where(html.theme-dark) .button.is-info.is-light:hover,
+:where(html.theme-dark) .button.is-info.is-light.is-hovered,
+:where(html.theme-dark) .button.is-info.is-light:active,
+:where(html.theme-dark) .button.is-info.is-light.is-active { background-color: #1c3a5e; color: #9ccbff; }
+:where(html.theme-dark) .button.is-success.is-light:hover,
+:where(html.theme-dark) .button.is-success.is-light.is-hovered,
+:where(html.theme-dark) .button.is-success.is-light:active,
+:where(html.theme-dark) .button.is-success.is-light.is-active { background-color: #1c4634; color: #86e0b6; }
+:where(html.theme-dark) .button.is-warning.is-light:hover,
+:where(html.theme-dark) .button.is-warning.is-light.is-hovered,
+:where(html.theme-dark) .button.is-warning.is-light:active,
+:where(html.theme-dark) .button.is-warning.is-light.is-active { background-color: #4d4120; color: #ffdf8a; }
+:where(html.theme-dark) .button.is-danger.is-light:hover,
+:where(html.theme-dark) .button.is-danger.is-light.is-hovered,
+:where(html.theme-dark) .button.is-danger.is-light:active,
+:where(html.theme-dark) .button.is-danger.is-light.is-active { background-color: #592632; color: #ffacbb; }
+
+/* Tags and delete buttons */
+:where(html.theme-dark) .tag:not(body) {
+  background-color: var(--dark-surface-ter);
+  color: var(--dark-text);
+}
+:where(html.theme-dark) .tag:not(body).is-light {
+  background-color: var(--dark-raised);
+  color: var(--dark-text-strong);
+}
+:where(html.theme-dark) .delete { background-color: rgba(255, 255, 255, 0.2); }
+:where(html.theme-dark) .delete:hover,
+:where(html.theme-dark) .delete:focus { background-color: rgba(255, 255, 255, 0.3); }
+:where(html.theme-dark) .delete:active { background-color: rgba(255, 255, 255, 0.4); }
+
+/* Inputs, selects, tag inputs. Hover and focus borders keep Buefy's colours, which work on dark. */
+:where(html.theme-dark) .input,
+:where(html.theme-dark) .textarea,
+:where(html.theme-dark) .select select,
+:where(html.theme-dark) .taginput .taginput-container.is-focusable {
+  background-color: var(--dark-surface);
+  border-color: var(--dark-border);
+  color: var(--dark-text-strong);
+}
+:where(html.theme-dark) .input,
+:where(html.theme-dark) .textarea,
+:where(html.theme-dark) .taginput .taginput-container.is-focusable { box-shadow: none; }
+:where(html.theme-dark) .input::placeholder,
+:where(html.theme-dark) .textarea::placeholder,
+:where(html.theme-dark) .select select::placeholder,
+:where(html.theme-dark) .taginput .taginput-container.is-focusable::placeholder { color: #8b93a1; }
+:where(html.theme-dark) [disabled].input,
+:where(html.theme-dark) [disabled].textarea,
+:where(html.theme-dark) .select select[disabled],
+:where(html.theme-dark) fieldset[disabled] .input,
+:where(html.theme-dark) fieldset[disabled] .textarea,
+:where(html.theme-dark) fieldset[disabled] .select select,
+:where(html.theme-dark) .taginput [disabled].taginput-container.is-focusable {
+  background-color: var(--dark-surface-bis);
+  border-color: var(--dark-surface-bis);
+  color: var(--dark-text-light);
+}
+:where(html.theme-dark) .select select option { color: var(--dark-text-strong); }
+:where(html.theme-dark) .select:not(.is-multiple):not(.is-loading):hover::after { border-color: var(--dark-text-strong); }
+:where(html.theme-dark) .control.has-icons-left .icon,
+:where(html.theme-dark) .control.has-icons-right .icon { color: var(--dark-border-hover); }
+:where(html.theme-dark) .control.has-icons-left .input:focus ~ .icon,
+:where(html.theme-dark) .control.has-icons-right .input:focus ~ .icon { color: var(--dark-text); }
+:where(html.theme-dark) .file-name { border-color: var(--dark-border); }
+:where(html.theme-dark) .field.is-floating-label .label:before { background-color: var(--dark-surface); }
+
+/* Checkboxes, radios, switches, sliders */
+:where(html.theme-dark) .b-checkbox.checkbox input[type=checkbox] + .check,
+:where(html.theme-dark) .b-radio.radio input[type=radio] + .check { border-color: var(--dark-text-light); }
+:where(html.theme-dark) .switch input[type=checkbox] + .check { background: var(--dark-border-hover); }
+:where(html.theme-dark) .switch:hover input[type=checkbox] + .check { background: rgba(98, 105, 119, 0.9); }
+:where(html.theme-dark) .switch input[type=checkbox] + .check:before { background: #e8eaee; }
+:where(html.theme-dark) .switch input[type=checkbox]:checked + .check.is-dark { background: #b4bac6; }
+:where(html.theme-dark) .switch input[type=checkbox]:checked + .check.is-dark:before { background: var(--dark-surface-ter); }
+:where(html.theme-dark) .switch:hover input[type=checkbox]:checked + .check.is-dark { background: rgba(180, 186, 198, 0.9); }
+:where(html.theme-dark) .b-slider .b-slider-track { background: var(--dark-border); }
+:where(html.theme-dark) .b-slider .b-slider-tick { background: var(--dark-border-hover); }
+:where(html.theme-dark) .b-slider .b-slider-thumb-wrapper .b-slider-thumb {
+  background: #e8eaee;
+  border-color: var(--dark-border-hover);
+}
+
+/* Dropdowns and autocomplete */
+:where(html.theme-dark) .dropdown-content,
+:where(html.theme-dark) .datepicker .dropdown-content {
+  background-color: var(--dark-surface);
+  box-shadow: var(--dark-shadow);
+}
+:where(html.theme-dark) a.dropdown-item:hover,
+:where(html.theme-dark) button.dropdown-item:hover,
+:where(html.theme-dark) .dropdown .dropdown-menu .has-link a:hover,
+:where(html.theme-dark) .autocomplete .dropdown-item.is-hovered,
+:where(html.theme-dark) .autocomplete .dropdown .dropdown-menu .has-link a.is-hovered {
+  background-color: var(--dark-surface-ter);
+  color: var(--dark-text-strong);
+}
+:where(html.theme-dark) a.dropdown-item.is-active,
+:where(html.theme-dark) button.dropdown-item.is-active,
+:where(html.theme-dark) .dropdown .dropdown-menu .has-link a.is-active {
+  background-color: var(--dark-primary);
+  color: #fff;
+}
+
+/* Navigation bar, light type as used by XBVR, and its menu on phones */
+:where(html.theme-dark) .navbar,
+:where(html.theme-dark) .navbar.is-light,
+:where(html.theme-dark) .navbar-menu,
+:where(html.theme-dark) .navbar-dropdown { background-color: var(--dark-surface); }
+:where(html.theme-dark) .navbar.is-light,
+:where(html.theme-dark) .navbar-item,
+:where(html.theme-dark) .navbar-link,
+:where(html.theme-dark) .navbar-burger,
+:where(html.theme-dark) .navbar.is-light .navbar-burger,
+:where(html.theme-dark) .navbar.is-light .navbar-brand > .navbar-item,
+:where(html.theme-dark) .navbar.is-light .navbar-start > .navbar-item,
+:where(html.theme-dark) .navbar.is-light .navbar-start .navbar-link,
+:where(html.theme-dark) .navbar.is-light .navbar-end > .navbar-item,
+:where(html.theme-dark) .navbar.is-light .navbar-end .navbar-link { color: var(--dark-text); }
+:where(html.theme-dark) a.navbar-item:hover,
+:where(html.theme-dark) a.navbar-item:focus,
+:where(html.theme-dark) a.navbar-item.is-active,
+:where(html.theme-dark) .navbar-link:hover,
+:where(html.theme-dark) .navbar-link.is-active,
+:where(html.theme-dark) .navbar.is-light .navbar-brand > a.navbar-item:hover,
+:where(html.theme-dark) .navbar.is-light .navbar-brand > a.navbar-item:focus,
+:where(html.theme-dark) .navbar.is-light .navbar-brand > a.navbar-item.is-active,
+:where(html.theme-dark) .navbar.is-light .navbar-start > a.navbar-item:hover,
+:where(html.theme-dark) .navbar.is-light .navbar-start > a.navbar-item:focus,
+:where(html.theme-dark) .navbar.is-light .navbar-start > a.navbar-item.is-active,
+:where(html.theme-dark) .navbar.is-light .navbar-end > a.navbar-item:hover,
+:where(html.theme-dark) .navbar.is-light .navbar-end > a.navbar-item:focus,
+:where(html.theme-dark) .navbar.is-light .navbar-end > a.navbar-item.is-active {
+  background-color: var(--dark-surface-ter);
+  color: var(--dark-text-strong);
+}
+:where(html.theme-dark) .navbar-menu,
+:where(html.theme-dark) .navbar-dropdown { box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5); }
+
+/* Tabs and menus */
+:where(html.theme-dark) .tabs a,
+:where(html.theme-dark) .tabs ul { border-bottom-color: var(--dark-border); }
+:where(html.theme-dark) .tabs li.is-active a { color: var(--dark-link); }
+:where(html.theme-dark) .tabs a:hover {
+  border-bottom-color: var(--dark-text-strong);
+  color: var(--dark-text-strong);
+}
+:where(html.theme-dark) .tabs.is-boxed a:hover,
+:where(html.theme-dark) .b-tabs .tabs.is-boxed li:not(.is-active) a:focus {
+  background-color: var(--dark-surface-ter);
+  border-bottom-color: var(--dark-border);
+}
+:where(html.theme-dark) .tabs.is-boxed li.is-active a,
+:where(html.theme-dark) .b-tabs .tabs.is-boxed li a:focus { background-color: var(--dark-bg); }
+:where(html.theme-dark) .tabs.is-boxed li.is-active a { border-color: var(--dark-border); }
+:where(html.theme-dark) .b-tabs .tabs li:not(.is-active) a:focus { border-bottom-color: var(--dark-text-strong); }
+:where(html.theme-dark) .menu-list a:hover {
+  background-color: var(--dark-surface-ter);
+  color: var(--dark-text-strong);
+}
+:where(html.theme-dark) .menu-list a.is-active {
+  background-color: var(--dark-primary);
+  color: #fff;
+}
+:where(html.theme-dark) .menu-list li ul { border-left-color: var(--dark-border); }
+
+/* Tables and pagination */
+:where(html.theme-dark) .table {
+  background-color: var(--dark-surface);
+  color: var(--dark-text-strong);
+}
+:where(html.theme-dark) .table td,
+:where(html.theme-dark) .table th { border-color: var(--dark-border); }
+:where(html.theme-dark) .table th,
+:where(html.theme-dark) .table thead td,
+:where(html.theme-dark) .table thead th,
+:where(html.theme-dark) .table tfoot td,
+:where(html.theme-dark) .table tfoot th { color: var(--dark-text-strong); }
+:where(html.theme-dark) .table.is-striped tbody tr:not(.is-selected):nth-child(even),
+:where(html.theme-dark) .table.is-hoverable tbody tr:not(.is-selected):hover,
+:where(html.theme-dark) .table.is-hoverable.is-striped tbody tr:not(.is-selected):hover,
+:where(html.theme-dark) .b-table .table tr.detail { background-color: var(--dark-surface-bis); }
+:where(html.theme-dark) .table.is-hoverable.is-striped tbody tr:not(.is-selected):hover:nth-child(even) { background-color: var(--dark-surface-ter); }
+:where(html.theme-dark) .b-table .table td.is-sticky,
+:where(html.theme-dark) .b-table .table-wrapper.has-sticky-header tr:first-child th,
+:where(html.theme-dark) .b-table .table-wrapper.has-mobile-cards tr:not([class*=is-]),
+:where(html.theme-dark) .b-table .table-wrapper.has-mobile-cards tr:not([class*=is-]):hover { background-color: var(--dark-surface); }
+:where(html.theme-dark) .b-table .table-wrapper.has-mobile-cards tr { box-shadow: var(--dark-shadow); }
+:where(html.theme-dark) .b-table .table-wrapper.has-mobile-cards tr:not(.detail):not(.is-empty):not(.table-footer) td { border-bottom-color: var(--dark-border-light); }
+:where(html.theme-dark) .pagination-link,
+:where(html.theme-dark) .pagination-next,
+:where(html.theme-dark) .pagination-previous {
+  border-color: var(--dark-border);
+  color: var(--dark-text-strong);
+}
+:where(html.theme-dark) .pagination-link:hover,
+:where(html.theme-dark) .pagination-next:hover,
+:where(html.theme-dark) .pagination-previous:hover {
+  border-color: var(--dark-border-hover);
+  color: var(--dark-text-strong);
+}
+:where(html.theme-dark) .pagination-link.is-current {
+  border-color: var(--dark-primary);
+  color: #fff;
+}
+:where(html.theme-dark) .pagination-link[disabled],
+:where(html.theme-dark) .pagination-next[disabled],
+:where(html.theme-dark) .pagination-previous[disabled],
+:where(html.theme-dark) .pagination-link.is-disabled,
+:where(html.theme-dark) .pagination-next.is-disabled,
+:where(html.theme-dark) .pagination-previous.is-disabled {
+  background-color: var(--dark-surface-ter);
+  border-color: var(--dark-border);
+  color: var(--dark-text-light);
+}
+
+/* Date picker */
+:where(html.theme-dark) .datepicker .datepicker-header { border-bottom-color: var(--dark-border); }
+:where(html.theme-dark) .datepicker .datepicker-footer { border-top-color: var(--dark-border); }
+:where(html.theme-dark) .datepicker .datepicker-table .datepicker-header .datepicker-cell { color: var(--dark-text-light); }
+:where(html.theme-dark) .datepicker .datepicker-table .datepicker-body .datepicker-cell.is-selectable:not(.is-selected) { color: var(--dark-text); }
+:where(html.theme-dark) .datepicker .datepicker-table .datepicker-body .datepicker-cell.is-unselectable,
+:where(html.theme-dark) .datepicker .datepicker-table .datepicker-body .datepicker-cell.is-nearby:not(.is-selected) { color: var(--dark-border-hover); }
+:where(html.theme-dark) .datepicker .datepicker-table .datepicker-body .datepicker-cell.is-selectable:hover:not(.is-selected),
+:where(html.theme-dark) .datepicker .datepicker-table .datepicker-body .datepicker-cell.is-selectable:focus:not(.is-selected) {
+  background-color: var(--dark-surface-ter);
+  color: var(--dark-text-strong);
+}
+
+/* Progress bars, toasts and snackbars */
+:where(html.theme-dark) .progress::-webkit-progress-bar,
+:where(html.theme-dark) .progress:indeterminate { background-color: var(--dark-border); }
+:where(html.theme-dark) .progress::-webkit-progress-value { background-color: var(--dark-border-hover); }
+:where(html.theme-dark) .progress::-moz-progress-bar { background-color: var(--dark-border-hover); }
+:where(html.theme-dark) .progress-wrapper .progress-value { color: var(--dark-text-strong); }
+:where(html.theme-dark) .notices .toast.is-dark,
+:where(html.theme-dark) .notices .snackbar,
+:where(html.theme-dark) .notices .snackbar .action .button { background: var(--dark-border); }
+:where(html.theme-dark) .notices .snackbar .action .button:hover { background: var(--dark-border-hover); }
+
+/* XBVR's own colours */
+html.theme-dark .bbox { background: var(--dark-surface-ter); }
+html.theme-dark .heatmapFunscript img { border-color: var(--dark-border-hover); }
+html.theme-dark .videosize,
+html.theme-dark .migration-phase { color: var(--dark-text); }
+html.theme-dark .image-wrapper .tooltip {
+  background-color: var(--dark-surface-ter);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+html.theme-dark #toTop,
+html.theme-dark #toggleInfiniteScroll {
+  background-color: var(--dark-raised);
+  color: var(--dark-text-strong);
+}
+html.theme-dark #toTop:hover,
+html.theme-dark #toggleInfiniteScroll:hover { background-color: var(--dark-border-hover); }
+html.theme-dark .loading-dots,
+html.theme-dark .eta-text,
+html.theme-dark .help-notice { color: #7db8ff; }
+html.theme-dark .vue-star-rating stop[stop-color="#d8d8d8"] { stop-color: #4b5260; }
+html.theme-dark .is-divider { border-top-color: var(--dark-border); }
+html.theme-dark .is-divider[data-content]::after {
+  background: var(--dark-bg);
+  color: var(--dark-text-light);
+}
+html.theme-dark .modal-card .is-divider[data-content]::after { background: var(--dark-surface); }
+html.theme-dark img[src$="/ui/images/blank.png"] { filter: brightness(0.35); }
+html.theme-dark .tabs a .icon { background-color: transparent !important; } /* inline white in ActorDetails.vue */
+html.theme-dark .r18-label { color: #ff8fa5; }
+html.theme-dark .example-id { color: var(--dark-link); }

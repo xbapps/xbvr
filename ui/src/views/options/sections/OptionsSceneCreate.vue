@@ -16,10 +16,10 @@
             <b-button class="button is-primary" v-on:click="scrapeJAVR()">{{$t('Go')}}</b-button>
           </b-field>
           <p style="font-size: 0.75em;">
-            <span style="color: red; font-weight: bold;">R18.dev:</span>
-            DVD-IDs like <span style="font-family: monospace;color:#7957d5">VRKM-139</span> will only work for scenes that were released on r18.com prior to 2022-06.
+            <span class="r18-label">R18.dev:</span>
+            DVD-IDs like <span class="example-id">VRKM-139</span> will only work for scenes that were released on r18.com prior to 2022-06.
             <br>
-            All newer scenes should be scraped using their full FANZA content ID, e.g. <span style="font-family: monospace;color:#7957d5">84vrkm00139</span> or using one of the other scrapers.
+            All newer scenes should be scraped using their full FANZA content ID, e.g. <span class="example-id">84vrkm00139</span> or using one of the other scrapers.
           </p>
         </div>
       </div>
@@ -254,6 +254,16 @@ export default {
   .card {
     overflow: visible;
     height: 100%;
+  }
+
+  .r18-label {
+    color: red;
+    font-weight: bold;
+  }
+
+  .example-id {
+    font-family: monospace;
+    color: #7957d5;
   }
 
   .card-content {

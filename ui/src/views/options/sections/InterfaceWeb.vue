@@ -124,6 +124,12 @@
               </b-switch>
             </b-field>
 
+            <b-field label="Theme">
+              <b-switch v-model="darkTheme" type="is-dark">
+                Dark theme
+              </b-switch>
+            </b-field>
+
             <b-field label="Automatically Check for Updates">
               <b-switch v-model="updateCheck">
                 Enabled
@@ -230,6 +236,14 @@ export default {
       },
       set (value) {
         this.$store.state.optionsWeb.web.showAllHeatmaps = value
+      }
+    },
+    darkTheme: {
+      get () {
+        return this.$store.state.optionsWeb.web.darkTheme
+      },
+      set (value) {
+        this.$store.state.optionsWeb.web.darkTheme = value
       }
     },
     updateCheck: {

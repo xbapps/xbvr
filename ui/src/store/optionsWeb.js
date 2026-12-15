@@ -24,6 +24,7 @@ const state = {
     sceneCardScaleToFit: true,
     actorCardAspectRatio: "1:1",
     actorCardScaleToFit: true,
+    darkTheme: null, // null until loaded: public/index.html applies the last known value meanwhile
     updateCheck: true
   }
 }
@@ -57,6 +58,7 @@ const actions = {
         state.web.sceneCardScaleToFit = data.config.web.sceneCardScaleToFit
         state.web.actorCardAspectRatio = data.config.web.actorCardAspectRatio
         state.web.actorCardScaleToFit = data.config.web.actorCardScaleToFit
+        state.web.darkTheme = data.config.web.darkTheme
         state.loading = false
       })
   },
@@ -86,6 +88,7 @@ const actions = {
         state.web.sceneCardScaleToFit = data.sceneCardScaleToFit
         state.web.actorCardAspectRatio = data.actorCardAspectRatio
         state.web.actorCardScaleToFit = data.actorCardScaleToFit
+        state.web.darkTheme = data.darkTheme
         state.loading = false
       })
   }
