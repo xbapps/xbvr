@@ -64,6 +64,7 @@ type RequestSaveOptionsWeb struct {
 	SceneCardScaleToFit  bool   `json:"sceneCardScaleToFit"`
 	ActorCardAspectRatio string `json:"actorCardAspectRatio"`
 	ActorCardScaleToFit  bool   `json:"actorCardScaleToFit"`
+	DarkTheme            bool   `json:"darkTheme"`
 }
 
 type RequestSaveOptionsAdvanced struct {
@@ -524,6 +525,7 @@ func (i ConfigResource) saveOptionsWeb(req *restful.Request, resp *restful.Respo
 	config.Config.Web.SceneCardScaleToFit = r.SceneCardScaleToFit
 	config.Config.Web.ActorCardAspectRatio = r.ActorCardAspectRatio
 	config.Config.Web.ActorCardScaleToFit = r.ActorCardScaleToFit
+	config.Config.Web.DarkTheme = r.DarkTheme
 	config.SaveConfig()
 
 	resp.WriteHeaderAndEntity(http.StatusOK, r)

@@ -39,7 +39,23 @@ import MigrationOverlay from './components/MigrationOverlay'
 
 export default {
   components: { Navbar, Socket, QuickFind, GlobalEvents, Details, EditScene, ActorDetails, EditActor, SearchStashdbScenes, SearchStashdbActors, MigrationOverlay },
+  created () {
+    this.$store.dispatch('optionsWeb/load')
+  },
+  watch: {
+    darkTheme (dark) {
+      document.documentElement.classList.toggle('theme-dark', dark)
+      // Cached so public/index.html can apply it before the app loads, without a white flash
+      try {
+        if (dark) localStorage.setItem('xbvr-dark-theme', '1')
+        else localStorage.removeItem('xbvr-dark-theme')
+      } catch (e) {}
+    }
+  },
   computed: {
+    darkTheme () {
+      return this.$store.state.optionsWeb.web.darkTheme
+    },
     showOverlay () {
       return this.$store.state.overlay.details.show
     },
