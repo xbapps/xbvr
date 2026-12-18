@@ -21,7 +21,12 @@ func TwoWebMediaSite(wg *models.ScrapeWG, updateSite bool, knownScenes []string,
 	siteCollector := createCollector("wankitnowvr.com", "zexyvr.com")
 
 	// Regex preparation
-	reDateDuration := regexp.MustCompile(`Released\son\s(.*)\n+\s+Duration\s+:\s+(\d+):\d+`)
+	// Date and duration are parsed independently: the scene info block separates them
+	// with <br/>, which goquery's Text() does not turn into a newline (site is now
+	// Next.js-SSR with <!-- --> comment markers), so the old combined regex with \n+
+	// no longer matches and returned nil -> index out of range panic.
+	reDate := regexp.MustCompile(`Released\s+on\s+([A-Za-z]+\s+\d{1,2},\s*\d{4})`)
+	reDuration := regexp.MustCompile(`Duration\s*:\s*(\d+):\d+`)
 	reCastTags := regexp.MustCompile(`(?:zexyvr|wankitnowvr)\.com\/(models|videos)\/+`)
 	reTagCat := regexp.MustCompile(`(.*)\s+\((.*)\)`)
 	reFilename := regexp.MustCompile(`videos\/(?U:([a-z\d\-]+))(?:(?:-|_)preview)?(_\d{4}.*\.mp4)`)
@@ -70,17 +75,15 @@ func TwoWebMediaSite(wg *models.ScrapeWG, updateSite bool, knownScenes []string,
 
 		//Note: Date/Duration info is currently all inside the same div element...
 		e.ForEach(`div.container.pt-5 p.text-muted`, func(id int, e *colly.HTMLElement) {
-			tmpDateDurationParts := reDateDuration.FindStringSubmatch(e.Text)
-
 			// Date
-			if len(tmpDateDurationParts[1]) > 0 {
-				tmpDate, _ := goment.New(tmpDateDurationParts[1], "MMM DD, YYYY")
+			if dateParts := reDate.FindStringSubmatch(e.Text); len(dateParts) > 1 {
+				tmpDate, _ := goment.New(dateParts[1], "MMM DD, YYYY")
 				sc.Released = tmpDate.Format("YYYY-MM-DD")
 			}
 
 			// Duration
-			if len(tmpDateDurationParts[2]) > 0 {
-				tmpDuration, err := strconv.Atoi(tmpDateDurationParts[2])
+			if durationParts := reDuration.FindStringSubmatch(e.Text); len(durationParts) > 1 {
+				tmpDuration, err := strconv.Atoi(durationParts[1])
 				if err == nil {
 					sc.Duration = tmpDuration
 				}
@@ -98,7 +101,7 @@ func TwoWebMediaSite(wg *models.ScrapeWG, updateSite bool, knownScenes []string,
 		sc.ActorDetails = make(map[string]models.ActorDetails)
 		e.ForEach(`div.container.pt-5 p.text-muted > a`, func(id int, e *colly.HTMLElement) {
 			tmpURLParts := reCastTags.FindStringSubmatch(e.Attr("href"))
-			if len(tmpURLParts[1]) > 0 {
+			if len(tmpURLParts) > 1 {
 				if tmpURLParts[1] == "models" {
 					// Cast
 					sc.Cast = append(sc.Cast, strings.TrimSpace(e.Text))
@@ -106,6 +109,13 @@ func TwoWebMediaSite(wg *models.ScrapeWG, updateSite bool, knownScenes []string,
 				} else if tmpURLParts[1] == "videos" {
 					// Tags
 					tmpTagParts := reTagCat.FindStringSubmatch(e.Text)
+					if len(tmpTagParts) < 3 {
+						// Tag text without a "(category)" part - keep as-is
+						if tag := strings.TrimSpace(strings.ToLower(e.Text)); tag != "" {
+							sc.Tags = append(sc.Tags, tag)
+						}
+						return
+					}
 					// Format is "tag (tag-category)" and we're removing the category part but some tags need fixing
 					switch strings.ToLower(tmpTagParts[2]) {
 					case "breasts":
