@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"image"
+	"net/url"
 	// image.Decode below only recognises formats whose decoder has been registered.
 	// This package registers none of its own, so cover validation silently rejected
 	// every image except in builds that happened to pull in a decoder elsewhere.
@@ -212,14 +213,43 @@ func VirtualRealPornSite(wg *models.ScrapeWG, updateSite bool, knownScenes []str
 		}
 	})
 
-	// Scene listing - new site uses a.data-title links, paginated via ?page=N on /videos/ path
+	// Scene listing - new site uses a.data-title links, paginated via ?page=N on /videos/ path.
+	// The shared site template also renders cross-domain promo links with the same class
+	// (e.g. virtualrealamateurporn.com pages link to virtualrealporn.com videos, and empty
+	// listings show a promo-only page). Only own-domain links are real scenes, and the page
+	// counter only advances when a page actually has own-domain scenes - otherwise the
+	// scraper loops forever fetching never-ending empty pages.
+	ownURL, err := url.Parse(URL)
+	if err != nil {
+		logScrapeFinished(scraperID, siteID)
+		return err
+	}
+	ownHost := ownURL.Host
+
+	siteCollector.OnHTML(`html`, func(e *colly.HTMLElement) {
+		if limitScraping {
+			return
+		}
+		hasOwnScene := false
+		e.ForEach(`a.data-title`, func(id int, el *colly.HTMLElement) {
+			if sceneURL, err := url.Parse(strings.Split(el.Request.AbsoluteURL(el.Attr("href")), "?")[0]); err == nil && sceneURL.Host == ownHost {
+				hasOwnScene = true
+			}
+		})
+		// Queue next page only if this page had real scenes (before visiting scenes)
+		if hasOwnScene {
+			page++
+			siteCollector.Visit(fmt.Sprintf("%svideos/?page=%v", URL, page))
+		}
+	})
+
 	siteCollector.OnHTML(`a.data-title`, func(e *colly.HTMLElement) {
 		sceneURL := strings.Split(e.Request.AbsoluteURL(e.Attr("href")), "?")[0]
 
-		// On first scene of each page, queue next page (before visiting scenes)
-		if e.Index == 0 && !limitScraping {
-			page++
-			siteCollector.Visit(fmt.Sprintf("%svideos/?page=%v", URL, page))
+		// Skip cross-domain promo links from the shared template
+		parsedURL, err := url.Parse(sceneURL)
+		if err != nil || parsedURL.Host != ownHost {
+			return
 		}
 
 		if !funk.ContainsString(knownScenes, sceneURL) {
