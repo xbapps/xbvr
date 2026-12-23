@@ -78,10 +78,19 @@ func SetupCollector(kvKey string, collector *colly.Collector) *colly.Collector {
 	}
 	// setup cookies
 	for _, cookie := range conf.Cookies {
-		c := collector.Cookies(cookie.Host)
+		// The cookie jar matches on the URL host, so the host must be passed
+		// as a full URL. A bare host ("www.example.com") has no scheme, so
+		// url.Parse() treats it as a path with an empty host and the cookie
+		// is silently stored under an empty key that never matches a real
+		// request. Prepend the scheme when none is present.
+		cookieURL := cookie.Host
+		if !strings.Contains(cookieURL, "://") {
+			cookieURL = "https://" + cookieURL
+		}
+		c := collector.Cookies(cookieURL)
 		newcookie := http.Cookie{Name: cookie.Name, Value: cookie.Value, Domain: cookie.Domain, Path: cookie.Path}
 		c = append(c, &newcookie)
-		collector.SetCookies(cookie.Host, c)
+		collector.SetCookies(cookieURL, c)
 	}
 	return collector
 
