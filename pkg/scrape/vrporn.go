@@ -17,6 +17,11 @@ import (
 	"github.com/xbapps/xbvr/pkg/models"
 )
 
+func vrPornStudioURL(siteURL string, page int) string {
+	slug := strings.TrimSuffix(strings.ReplaceAll(siteURL, "https://vrporn.com/studio/", ""), "/")
+	return "https://vrporn.com/proxy/api/content/v1/videos/studio/" + slug + "?page=" + strconv.Itoa(page) + "&limit=32&sort=new&is-ar=true&is-toys=true"
+}
+
 func VRPorn(wg *models.ScrapeWG, updateSite bool, knownScenes []string, out chan<- models.ScrapedScene, singleSceneURL string, scraperID string, siteID string, company string, siteURL string, singeScrapeAdditionalInfo string, limitScraping bool, masterSiteId string) error {
 	defer wg.Done()
 	logScrapeStart(scraperID, siteID)
@@ -142,9 +147,7 @@ func VRPorn(wg *models.ScrapeWG, updateSite bool, knownScenes []string, out chan
 			pages := jsonData.Get("data.pages").Int()
 			if page < int(pages) && !limitScraping {
 				page++
-				slug := strings.TrimSuffix(strings.ReplaceAll(siteURL, "https://vrporn.com/studio/", ""), "/")
-				url := "https://vrporn.com/proxy/api/content/v1/videos/studio/" + slug + "?page=" + strconv.Itoa(page) + "&limit=32&sort=new&is-ar=true"
-				WaitBeforeVisit("vrporn.com", apiCollector.Visit, url)
+				WaitBeforeVisit("vrporn.com", apiCollector.Visit, vrPornStudioURL(siteURL, page))
 			}
 		}
 	})
@@ -153,10 +156,7 @@ func VRPorn(wg *models.ScrapeWG, updateSite bool, knownScenes []string, out chan
 		url := "https://vrporn.com/proxy/api/content/v1/post/" + path.Base(singleSceneURL)
 		apiCollector.Visit(url)
 	} else {
-		slug := strings.TrimSuffix(strings.ReplaceAll(siteURL, "https://vrporn.com/studio/", ""), "/")
-		//url:="https://vrporn.com/proxy/api/content/v1/videos/studio/"+slug+"?page=1&limit=32&sort=new&is-toys=true&is-ar=true"
-		url := "https://vrporn.com/proxy/api/content/v1/videos/studio/" + slug + "?page=" + strconv.Itoa(page) + "&limit=32&sort=new&is-ar=true"
-		WaitBeforeVisit("vrporn.com", apiCollector.Visit, url)
+		WaitBeforeVisit("vrporn.com", apiCollector.Visit, vrPornStudioURL(siteURL, page))
 	}
 
 	if updateSite {
