@@ -75,6 +75,11 @@ const (
 	maxBitrateMbps = 200
 )
 
+// ValidBitrateMbps reports whether mbps is a video bitrate a transcode can be asked for.
+func ValidBitrateMbps(mbps int) bool {
+	return mbps >= minBitrateMbps && mbps <= maxBitrateMbps
+}
+
 // ParseBitrates returns the first MaxBitrates valid video bitrates (1-200 Mbps) without
 // repeats, lowest first. An empty result means DefaultBitrateMbps.
 func ParseBitrates(in []int) []int {
@@ -116,6 +121,10 @@ const (
 	// initialBurstSeconds is how much of the input is encoded ahead of realtime after a start
 	// or seek, so playback resumes without waiting for a realtime-paced buffer to fill.
 	initialBurstSeconds = 6
+
+	// qualityGOPSeconds is the keyframe spacing of a quality download encode. Fewer keyframes
+	// leave more of the bitrate for detail.
+	qualityGOPSeconds = 5
 )
 
 // Options describe a live encode.
@@ -123,6 +132,10 @@ type Options struct {
 	BitrateMbps int // target video bitrate
 	AudioKbps   int // target audio bitrate
 	MaxHeight   int // cap the output height; 0 keeps the source resolution
+
+	// Quality selects a download encode: slower presets, no playback pacing, and no limits
+	// that only matter for real-time playback. Free GPU memory does not shrink or refuse it.
+	Quality bool
 }
 
 func (o Options) normalized() Options {
@@ -165,6 +178,16 @@ var qsvCapabilities = map[string]capability{
 	CodecHEVC: {8192, 8192, 2.0e9},
 	CodecAV1:  {8192, 8192, 1.2e9},
 	CodecX264: {8192, 8192, 0.9e9},
+}
+
+// cpuCapabilities are the software encoders' frame size limits, used for quality download
+// encodes. libx264, libx265 and SVT-AV1 all encode up to 8192x8192; no pixel budget applies
+// because a download does not have to keep up with playback.
+var cpuCapabilities = map[string]capability{
+	CodecH264: {8192, 8192, 0},
+	CodecHEVC: {8192, 8192, 0},
+	CodecAV1:  {8192, 8192, 0},
+	CodecX264: {8192, 8192, 0},
 }
 
 // Plan is the resolved output for one codec: the encoder and hardware device, the size it
@@ -324,6 +347,11 @@ func PlanForEncoder(codec string, hw Hardware, opts Options, srcWidth, srcHeight
 		}
 	}
 	cap := capabilityFor(backend.Name, codec)
+	if o.Quality && backend.Name == BackendCPU {
+		if c, ok := cpuCapabilities[codec]; ok {
+			cap = c
+		}
+	}
 	p := Plan{Codec: codec, Encoder: backend.Encoder(codec), Backend: backend, InitialBurst: hw.InitialBurst}
 
 	width, height := srcWidth, srcHeight
@@ -343,24 +371,28 @@ func PlanForEncoder(codec string, hw Hardware, opts Options, srcWidth, srcHeight
 		}
 		width, height = even(width), even(height)
 
-		if freeVRAMMiB := p.freeVRAM(); freeVRAMMiB > 0 && !fitsVRAM(codec, width, height, freeVRAMMiB) {
-			originalW, originalH := width, height
-			fitted := false
-			for _, target := range []int{2160, 1440, 1080, 720} {
-				w, h := scaleToHeight(originalW, originalH, target)
-				if w == originalW && h == originalH {
-					continue
+		// A download is not bound to real time, so it does not have to fit in the free GPU
+		// memory: its encoder falls back to the CPU if the GPU cannot take it.
+		if !o.Quality {
+			if freeVRAMMiB := p.freeVRAM(); freeVRAMMiB > 0 && !fitsVRAM(codec, width, height, freeVRAMMiB) {
+				originalW, originalH := width, height
+				fitted := false
+				for _, target := range []int{2160, 1440, 1080, 720} {
+					w, h := scaleToHeight(originalW, originalH, target)
+					if w == originalW && h == originalH {
+						continue
+					}
+					if fitsVRAM(codec, w, h, freeVRAMMiB) {
+						width, height = w, h
+						fitted = true
+						p.Notes = append(p.Notes, fmt.Sprintf("scaled to %dx%d to fit %d MiB free VRAM", w, h, freeVRAMMiB))
+						break
+					}
 				}
-				if fitsVRAM(codec, w, h, freeVRAMMiB) {
-					width, height = w, h
-					fitted = true
-					p.Notes = append(p.Notes, fmt.Sprintf("scaled to %dx%d to fit %d MiB free VRAM", w, h, freeVRAMMiB))
-					break
+				if !fitted {
+					p.Unavailable = true
+					p.Notes = append(p.Notes, fmt.Sprintf("not enough free VRAM for %s at this size (%d MiB free)", p.Label(), freeVRAMMiB))
 				}
-			}
-			if !fitted {
-				p.Unavailable = true
-				p.Notes = append(p.Notes, fmt.Sprintf("not enough free VRAM for %s at this size (%d MiB free)", p.Label(), freeVRAMMiB))
 			}
 		}
 
@@ -373,7 +405,7 @@ func PlanForEncoder(codec string, hw Hardware, opts Options, srcWidth, srcHeight
 		target = 60
 		p.Notes = append(p.Notes, "limited to 60 fps")
 	}
-	if target > 0 && width > 0 && height > 0 {
+	if !o.Quality && target > 0 && width > 0 && height > 0 {
 		maxFPS := cap.pixelBudget / float64(width*height)
 		if target > maxFPS && target > 30 {
 			p.Notes = append(p.Notes, fmt.Sprintf("%.0f fps is too much for %s at %dx%d; using 30 fps",
@@ -391,8 +423,56 @@ func PlanForEncoder(codec string, hw Hardware, opts Options, srcWidth, srcHeight
 	if gopFPS <= 0 {
 		gopFPS = defaultGOPFPS
 	}
-	p.GOP = int(math.Round(ChunkSeconds * gopFPS))
+	gopSeconds := float64(ChunkSeconds)
+	if o.Quality {
+		gopSeconds = qualityGOPSeconds
+	}
+	p.GOP = int(math.Round(gopSeconds * gopFPS))
 	return p
+}
+
+// PlanForQuality chooses the encoder for a quality download encode. Free GPU memory is not
+// considered: the output keeps the source size and frame rate, and the encoder falls back to
+// the CPU when the GPU cannot take the encode (see Plan.SoftwarePlan). A hardware encoder is
+// used when the machine has one for the codec; otherwise the CPU encoder for that codec is
+// used.
+func PlanForQuality(codec string, hw Hardware, opts Options, srcWidth, srcHeight int, srcFPS float64) Plan {
+	opts.Quality = true
+	codec = strings.ToLower(strings.TrimSpace(codec))
+	if !IsCodec(codec) {
+		codec = CodecH264
+	}
+	if backend, ok := hw.BackendFor(codec); ok {
+		return PlanForEncoder(codec, Hardware{Preferred: backend, Available: []Backend{backend}, InitialBurst: hw.InitialBurst}, opts, srcWidth, srcHeight, srcFPS)
+	}
+	if backend, ok := hw.softwareBackend(codec); ok {
+		return PlanForEncoder(codec, Hardware{Preferred: backend, Available: []Backend{backend}, InitialBurst: hw.InitialBurst}, opts, srcWidth, srcHeight, srcFPS)
+	}
+	return Plan{
+		Codec:       codec,
+		Unavailable: true,
+		Notes:       []string{fmt.Sprintf("%s is not available on this machine", CodecLabel(codec))},
+	}
+}
+
+// SoftwarePlan returns the plan with the same codec, size and frame rate encoded on the CPU,
+// for when the hardware encoder fails. ok is false when the plan already encodes on the CPU or
+// no CPU encoder exists for its codec.
+func (p Plan) SoftwarePlan(hw Hardware) (Plan, bool) {
+	if p.Unavailable || p.Backend.Name == BackendCPU {
+		return Plan{}, false
+	}
+	backend, ok := hw.softwareBackend(p.Codec)
+	if !ok {
+		return Plan{}, false
+	}
+	q := p
+	q.Encoder = backend.Encoder(p.Codec)
+	q.Backend = backend
+	q.Decoder = ""
+	q.convertOnGPU = false
+	q.gpuDecodeVRAMMiB = 0
+	return q, true
 }
 
 // SourceVideo is what choosing a decoder needs to know about the source's video stream.
@@ -617,6 +697,21 @@ func Args(ffmpegPath, path string, seekSeconds float64, opts Options, p Plan, gp
 	return args
 }
 
+// DownloadArgs returns the ffmpeg arguments that encode path once as a quality fragmented MP4
+// on stdout, with no playback pacing and the slower presets a download can afford.
+func DownloadArgs(ffmpegPath, path string, opts Options, p Plan) []string {
+	opts.Quality = true
+	args := inputArgs(ffmpegPath, path, 0, p, false)
+	args = append(args, videoArgs(opts, p)...)
+	o := opts.normalized()
+	args = append(args,
+		"-c:a", "aac", "-b:a", fmt.Sprintf("%dk", o.AudioKbps), "-ac", "2",
+		"-movflags", "+frag_keyframe+empty_moov+default_base_moof",
+		"-f", "mp4", "pipe:1",
+	)
+	return args
+}
+
 // TestArgs runs the same encoder as Args but unpaced and for a short duration, writing a real
 // fragmented MP4. That catches device, filter and muxer problems a plain encoder listing misses.
 func TestArgs(ffmpegPath, path string, durationSeconds float64, opts Options, p Plan, out string) []string {
@@ -689,13 +784,25 @@ func videoArgs(opts Options, p Plan) []string {
 	var args []string
 	switch p.Backend.Name {
 	case BackendCPU:
-		args = append(args, "-c:v", encoder, "-preset", "veryfast")
+		preset := "veryfast"
+		if o.Quality {
+			preset = qualityCPUPreset(encoder)
+		}
+		args = append(args, "-c:v", encoder, "-preset", preset)
 	case BackendVAAPI:
 		args = append(args, "-c:v", encoder, "-rc_mode", "VBR")
 	case BackendQSV:
-		args = append(args, "-c:v", encoder, "-preset", p.qsvPreset(), "-global_quality", "23")
+		preset := p.qsvPreset()
+		if o.Quality {
+			preset = "veryslow"
+		}
+		args = append(args, "-c:v", encoder, "-preset", preset, "-global_quality", "23")
 	default:
-		args = append(args, "-c:v", encoder, "-preset", p.preset(), "-rc", "vbr", "-cq", "23")
+		if o.Quality {
+			args = append(args, "-c:v", encoder, "-preset", "p7", "-tune", "hq", "-rc", "vbr", "-multipass", "fullres", "-cq", "23")
+		} else {
+			args = append(args, "-c:v", encoder, "-preset", p.preset(), "-rc", "vbr", "-cq", "23")
+		}
 		if p.Backend.GPUIndex >= 0 && p.Backend.GPUIndex != 0 {
 			args = append(args, "-gpu", strconv.Itoa(p.Backend.GPUIndex))
 		} else if p.Backend.GPUIndex == 0 {
@@ -707,11 +814,16 @@ func videoArgs(opts Options, p Plan) []string {
 		args = append(args, "-g", strconv.Itoa(p.GOP))
 	}
 
-	args = append(args,
-		"-b:v", fmt.Sprintf("%dk", videoKbps),
-		"-maxrate", fmt.Sprintf("%dk", videoKbps),
-		"-bufsize", fmt.Sprintf("%dk", videoKbps*2),
-	)
+	if o.Quality && strings.HasPrefix(encoder, "libsvtav1") {
+		// SVT-AV1 takes an average bitrate without VBV limits in this ffmpeg build.
+		args = append(args, "-b:v", fmt.Sprintf("%dk", videoKbps))
+	} else {
+		args = append(args,
+			"-b:v", fmt.Sprintf("%dk", videoKbps),
+			"-maxrate", fmt.Sprintf("%dk", videoKbps),
+			"-bufsize", fmt.Sprintf("%dk", videoKbps*2),
+		)
+	}
 
 	if filter := videoFilter(p); filter != "" {
 		args = append(args, "-vf", filter)
@@ -756,6 +868,15 @@ func videoFilter(p Plan) string {
 		parts = append(parts, "format=nv12", "hwupload=extra_hw_frames=64")
 	}
 	return strings.Join(parts, ",")
+}
+
+// qualityCPUPreset picks the slower preset a download encodes with. SVT-AV1 numbers its
+// presets, where lower is slower and better.
+func qualityCPUPreset(encoder string) string {
+	if strings.HasPrefix(encoder, "libsvtav1") {
+		return "4"
+	}
+	return "slow"
 }
 
 func defaultEncoder(backend, codec string) string {

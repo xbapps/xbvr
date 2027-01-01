@@ -54,6 +54,7 @@ func transcodeBitrate(param string) (int, bool) {
 // a player opens does not wait for the download or the probe.
 func PrimeTranscodeHardware() {
 	if config.Config.Interfaces.Heresphere.TranscodeEnabled {
+		startTranscodeDownloadCleanup()
 		go prepareTranscodeFFmpeg()
 	}
 }

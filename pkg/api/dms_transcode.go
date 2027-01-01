@@ -30,59 +30,31 @@ import (
 
 // getTranscode streams a live ffmpeg encode as though it were a seekable file. The stream has
 // a fixed byte layout with a seek index, so a byte range names either a position in the index,
-// which starts a new encode at that time, or the continuation of the running encode.
+// which starts a new encode at that time, or the continuation of the running encode. With
+// mode=quality the URL instead serves a resumable quality download (see getTranscodeDownload).
 func (i DMSResource) getTranscode(req *restful.Request, resp *restful.Response) {
 	if !config.Config.Interfaces.Heresphere.TranscodeEnabled {
 		resp.WriteHeader(http.StatusNotFound)
 		return
 	}
-	id, err := strconv.Atoi(req.PathParameter("file-id"))
-	if err != nil || id <= 0 {
+	switch strings.ToLower(strings.TrimSpace(req.QueryParameter("mode"))) {
+	case "", "stream":
+		if req.Request.Method == http.MethodHead {
+			resp.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+	case "quality":
+		i.getTranscodeDownload(req, resp)
+		return
+	default:
 		resp.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
-	enabled := transcode.ParseCodecs(config.Config.Interfaces.Heresphere.TranscodeCodecs)
-	if len(enabled) == 0 {
-		enabled = []string{transcode.CodecH264}
-	}
-	codec := strings.ToLower(strings.TrimSpace(req.QueryParameter("codec")))
-	if codec == "" {
-		codec = enabled[0]
-	}
-	allowed := false
-	for _, c := range enabled {
-		if c == codec {
-			allowed = true
-			break
-		}
-	}
-	if !allowed {
-		resp.WriteHeader(http.StatusNotFound)
-		return
-	}
-	bitrate, ok := transcodeBitrate(req.QueryParameter("bitrate"))
+	f, codec, bitrate, ok := readTranscodeRequest(req, resp)
 	if !ok {
-		resp.WriteHeader(http.StatusNotFound)
 		return
 	}
-	if !validTranscodeToken(uint(id), codec, req.QueryParameter("token")) {
-		resp.WriteHeader(http.StatusForbidden)
-		return
-	}
-
-	db, _ := models.GetDB()
-	defer db.Close()
-	var f models.File
-	if err := db.Preload("Volume").First(&f, id).Error; err != nil || f.Volume.Type != "local" {
-		resp.WriteHeader(http.StatusNotFound)
-		return
-	}
-	if _, err := os.Stat(f.GetPath()); err != nil {
-		resp.WriteHeader(http.StatusNotFound)
-		return
-	}
-
 	doNotTrack := req.QueryParameter("dnt")
 	setDeoPlayerHost(req)
 	session.TrackSessionFromFile(f, doNotTrack)
@@ -196,6 +168,78 @@ func streamFailed(ctx context.Context, err error) bool {
 	return err != nil && ctx.Err() == nil
 }
 
+// readTranscodeRequest checks the file, codec and bitrate a transcode URL names, and writes
+// the error status itself when they are not usable.
+func readTranscodeRequest(req *restful.Request, resp *restful.Response) (models.File, string, int, bool) {
+	var f models.File
+	if !config.Config.Interfaces.Heresphere.TranscodeEnabled {
+		resp.WriteHeader(http.StatusNotFound)
+		return f, "", 0, false
+	}
+	id, err := strconv.Atoi(req.PathParameter("file-id"))
+	if err != nil || id <= 0 {
+		resp.WriteHeader(http.StatusBadRequest)
+		return f, "", 0, false
+	}
+	enabled := transcode.ParseCodecs(config.Config.Interfaces.Heresphere.TranscodeCodecs)
+	if len(enabled) == 0 {
+		enabled = []string{transcode.CodecH264}
+	}
+	codec := strings.ToLower(strings.TrimSpace(req.QueryParameter("codec")))
+	if codec == "" {
+		codec = enabled[0]
+	}
+	allowed := false
+	for _, c := range enabled {
+		if c == codec {
+			allowed = true
+			break
+		}
+	}
+	if !allowed {
+		resp.WriteHeader(http.StatusNotFound)
+		return f, "", 0, false
+	}
+	bitrate, ok := transcodeRequestBitrate(req)
+	if !ok {
+		resp.WriteHeader(http.StatusNotFound)
+		return f, "", 0, false
+	}
+	if !validTranscodeToken(uint(id), codec, req.QueryParameter("token")) {
+		resp.WriteHeader(http.StatusForbidden)
+		return f, "", 0, false
+	}
+	db, _ := models.GetDB()
+	defer db.Close()
+	if err := db.Preload("Volume").First(&f, id).Error; err != nil || f.Volume.Type != "local" {
+		resp.WriteHeader(http.StatusNotFound)
+		return f, "", 0, false
+	}
+	if _, err := os.Stat(f.GetPath()); err != nil {
+		resp.WriteHeader(http.StatusNotFound)
+		return f, "", 0, false
+	}
+	return f, codec, bitrate, true
+}
+
+// transcodeRequestBitrate returns the video bitrate a transcode URL names: mbits accepts any
+// bitrate a transcode can produce, while bitrate names one of the bitrates offered to players
+// and falls back to the lowest when absent.
+func transcodeRequestBitrate(req *restful.Request) (int, bool) {
+	if param := strings.TrimSpace(req.QueryParameter("mbits")); param != "" {
+		return parseMbps(param)
+	}
+	return transcodeBitrate(req.QueryParameter("bitrate"))
+}
+
+func parseMbps(param string) (int, bool) {
+	mbps, err := strconv.Atoi(strings.TrimSpace(param))
+	if err != nil || !transcode.ValidBitrateMbps(mbps) {
+		return 0, false
+	}
+	return mbps, true
+}
+
 // transcodeClient identifies a viewer, so two viewers of the same file get separate encodes.
 func transcodeClient(req *http.Request) string {
 	if ip := strings.TrimSpace(req.Header.Get("X-Real-IP")); ip != "" {
@@ -300,7 +344,11 @@ func prepareTranscode(f models.File, codec string, opts transcode.Options) (tran
 
 // startTranscodeFFmpeg starts one ffmpeg encode of path from seekSeconds.
 func startTranscodeFFmpeg(ctx context.Context, ffmpeg, path string, seekSeconds float64, opts transcode.Options, plan transcode.Plan) (*transcode.Process, error) {
-	args := transcode.Args(ffmpeg, path, seekSeconds, opts, plan, -1)
+	return startFFmpeg(ctx, transcode.Args(ffmpeg, path, seekSeconds, opts, plan, -1))
+}
+
+// startFFmpeg starts an ffmpeg command and returns its standard output and exit error.
+func startFFmpeg(ctx context.Context, args []string) (*transcode.Process, error) {
 	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr

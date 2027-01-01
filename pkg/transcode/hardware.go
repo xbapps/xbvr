@@ -94,7 +94,14 @@ func (b Backend) LabelFor(codec string) string {
 			return "H.264 (VAAPI)"
 		}
 	case BackendCPU:
-		return "H.264 (x264)"
+		switch codec {
+		case CodecHEVC:
+			return "HEVC (x265)"
+		case CodecAV1:
+			return "AV1 (SVT-AV1)"
+		default:
+			return "H.264 (x264)"
+		}
 	default:
 		return CodecLabel(codec)
 	}
@@ -140,6 +147,24 @@ type Hardware struct {
 	// InitialBurst reports that this ffmpeg can read ahead of realtime at the start of an
 	// input. Older builds reject the option outright.
 	InitialBurst bool `json:"-"`
+
+	// Software holds the CPU encoders for every codec this ffmpeg has. Quality download
+	// encodes use them when no hardware encoder exists for the codec or the hardware encode
+	// fails.
+	Software Backend `json:"-"`
+}
+
+// softwareBackend returns the CPU encoders for codec, if the machine has any.
+func (h Hardware) softwareBackend(codec string) (Backend, bool) {
+	if h.Software.Supports(codec) {
+		return h.Software, true
+	}
+	for _, b := range h.Available {
+		if b.Name == BackendCPU && b.Supports(codec) {
+			return b, true
+		}
+	}
+	return Backend{}, false
 }
 
 // BackendFor picks the first usable backend for codec, preferring the overall best one.
@@ -426,6 +451,21 @@ func probeHardware(ffmpegPath string) Hardware {
 			Encoders: map[string]string{CodecH264: "libx264", CodecX264: "libx264"},
 			Notes:    []string{"CPU encode; high resolutions may not keep up with playback"},
 		})
+	}
+
+	softwareEncoders := map[string]string{}
+	if encoders["libx264"] {
+		softwareEncoders[CodecH264] = "libx264"
+		softwareEncoders[CodecX264] = "libx264"
+	}
+	if encoders["libx265"] {
+		softwareEncoders[CodecHEVC] = "libx265"
+	}
+	if encoders["libsvtav1"] {
+		softwareEncoders[CodecAV1] = "libsvtav1"
+	}
+	if len(softwareEncoders) > 0 {
+		hw.Software = Backend{Name: BackendCPU, Label: "CPU", Encoders: softwareEncoders}
 	}
 
 	if len(hw.Available) == 0 {
